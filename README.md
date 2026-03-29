@@ -1,6 +1,6 @@
 # Jenkins Docker Compose Setup
 
-This setup is meant to host Jenkins itself as a Docker container. Since Jenkins needs to build Docker images (e.g. [website containers](https://www.blog.lpj.app/docker/deploy-nextjs-websites-with-docker)) as part of its pipelines, it needs access to a Docker daemon. Instead of mounting the host's Docker socket and give Jenkins full root-level access to the host, a separate Docker-in-Docker instance runs its own isolated daemon. So Jenkins talks to it's own Docker instance over TLS and can build and run containers without getting more permissions than it needs.
+This setup is meant to host Jenkins itself as a Docker container (built as a docker-compose file for better handling - based on [Jenkins' official setup instructions](https://www.jenkins.io/doc/book/installing/docker/)). Since Jenkins needs to build Docker images (e.g. [website containers](https://www.blog.lpj.app/docker/deploy-nextjs-websites-with-docker)) as part of its pipelines, it needs access to a Docker daemon. Instead of mounting the host's Docker socket and give Jenkins full root-level access to the host, a separate Docker-in-Docker instance runs its own isolated daemon. So Jenkins talks to it's own Docker instance over TLS and can build and run containers without getting more permissions than it needs.
 
 ## What's inside
 
