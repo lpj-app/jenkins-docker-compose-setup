@@ -1,0 +1,69 @@
+services:
+
+  # Runs a full Docker daemon inside a container so Jenkins can build and run
+  # Docker images without needing access to the host's Docker socket.
+  jenkins-docker:
+    # The official Docker-in-Docker image including the Docker daemon)
+    image: docker:dind
+    container_name: jenkins-docker
+
+    # Required: DinD needs kernel capabilities for creating networks and namespaces
+    # that are only granted to privileged containers
+    privileged: true
+
+    networks:
+      jenkins:
+        aliases:
+          - docker
+
+    environment:
+      # Tell the Docker daemon to store TLS certificates in /certs so that
+      # clients (Jenkins) can authenticate securely over TCP
+      - DOCKER_TLS_CERTDIR=/certs
+
+    volumes:
+      # Share the client-side TLS certificates with the Jenkins controller container
+      - jenkins-docker-certs:/certs/client
+      # Share the Jenkins home directory so both containers see the same workspace data
+      - jenkins-data:/var/jenkins_home
+
+    ports:
+      - "2376:2376"
+    command: --storage-driver overlay2
+
+  jenkins-blueocean:
+    # Build the image from the Dockerfile located in the same directory as this file
+    build: .
+
+    # Tag the resulting image so it can be referenced explicitly
+    image: myjenkins-blueocean:2.541.3-1
+    container_name: jenkins-blueocean
+    restart: on-failure
+    networks:
+      - jenkins
+
+    environment:
+      # Point the Docker CLI inside Jenkins at the dind daemon over TLS
+      - DOCKER_HOST=tcp://docker:2376
+      # Path inside the container where the client certificates are mounted
+      - DOCKER_CERT_PATH=/certs/client
+      # Enforce TLS verification when talking to the Docker daemon
+      - DOCKER_TLS_VERIFY=1
+
+    ports:
+      - "8082:8080"
+      - "50000:50000"
+
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - jenkins-docker-certs:/certs/client:ro
+
+    depends_on:
+      - jenkins-docker
+
+networks:
+  jenkins:
+
+volumes:
+  jenkins-data:
+  jenkins-docker-certs:
